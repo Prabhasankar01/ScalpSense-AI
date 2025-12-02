@@ -1,0 +1,225 @@
+from datetime import datetime
+
+# -------------- Helper: generate timetable -------------- #
+
+def generate_headbath_schedule(scalp_type, dandruff_level, preference_code):
+    """
+    Very simple rule-based timetable.
+    scalp_type: 'oily', 'dry', 'normal'
+    dandruff_level: 'none', 'mild', 'severe'
+    preference_code: 'low', 'medium', 'high'
+    """
+    # Base frequency by scalp type
+    if scalp_type == "oily":
+        base = 4
+    elif scalp_type == "dry":
+        base = 2
+    else:
+        base = 3  # normal
+
+    # Increase if severe dandruff
+    if dandruff_level == "severe":
+        base = max(base, 3)
+
+    # Adjust by user preference
+    if preference_code == "low":
+        freq = min(base, 2)
+    elif preference_code == "high":
+        freq = max(base, 4)
+    else:
+        freq = base  # medium
+
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    schedule = []
+
+    if freq <= 0:
+        freq = 2
+
+    interval = max(1, len(days) // freq)
+    wash_indices = list(range(0, len(days), interval))[:freq]
+
+    for i, d in enumerate(days):
+        if i in wash_indices:
+            action = "Head bath with mild shampoo"
+            if dandruff_level in ["mild", "severe"] and wash_indices.index(i) % 2 == 0:
+                action = "Head bath with anti-dandruff shampoo"
+        else:
+            action = "No head bath – keep scalp clean and dry"
+        schedule.append({"day": d, "action": action})
+
+    # Add oiling for dry/normal
+    if scalp_type in ["dry", "normal"]:
+        for item in schedule:
+            if item["day"] == "Sunday":
+                item["action"] += " + Light oiling 1 hour before wash"
+                break
+
+    return schedule
+
+
+def generate_suggestions(scalp_type, dandruff_level, hair_type, issues):
+    problems = []
+    suggestions = []
+
+    # Scalp type
+    if scalp_type == "oily":
+        problems.append("Scalp tends to be oily/greasy.")
+        suggestions.append("Use a mild shampoo 3–4 times per week.")
+        suggestions.append("Avoid heavy oils directly on the scalp.")
+        suggestions.append("Rinse thoroughly to avoid product build-up.")
+    elif scalp_type == "dry":
+        problems.append("Scalp tends to be dry and may itch.")
+        suggestions.append("Use a moisturizing shampoo 1–2 times per week.")
+        suggestions.append("Avoid very hot water on the scalp.")
+        suggestions.append("Light oiling 1–2 times a week can help.")
+    else:
+        problems.append("Scalp appears relatively balanced (normal).")
+        suggestions.append("Maintain a regular wash routine (2–3 times per week).")
+        suggestions.append("Avoid harsh chemical treatments and very frequent heat styling.")
+
+    # Dandruff
+    if dandruff_level == "mild":
+        problems.append("Mild dandruff (light flakes) reported.")
+        suggestions.append("Use anti-dandruff shampoo 1–2 times a week.")
+        suggestions.append("Avoid scratching the scalp with nails.")
+    elif dandruff_level == "severe":
+        problems.append("Severe dandruff (heavy flakes) reported.")
+        suggestions.append("Use medicated anti-dandruff shampoo 2 times a week.")
+        suggestions.append("If it continues, consult a dermatologist/trichologist.")
+
+    # Hair type
+    if hair_type == "curly":
+        suggestions.append("Use a leave-in conditioner or curl cream on the lengths.")
+        suggestions.append("Focus on hydration and avoid daily shampooing.")
+    elif hair_type == "wavy":
+        suggestions.append("Use lightweight products to define waves.")
+    else:
+        suggestions.append("Clarify hair occasionally to avoid build-up.")
+
+    # Additional issues
+    issues = [i.lower().strip() for i in issues]
+
+    if "frizz" in issues:
+        problems.append("You experience frizz.")
+        suggestions.append("Use hydrating conditioners and avoid rough towel drying.")
+    if "hair fall" in issues:
+        problems.append("You experience hair fall.")
+        suggestions.append("Monitor hair fall and consult a doctor if it is severe or persistent.")
+    if "itching" in issues:
+        problems.append("You experience scalp itching.")
+        suggestions.append("Use gentle shampoo; seek medical advice if itching is severe or painful.")
+
+    # Remove duplicates
+    unique_problems = []
+    seen_p = set()
+    for p in problems:
+        if p not in seen_p:
+            unique_problems.append(p)
+            seen_p.add(p)
+
+    unique_suggestions = []
+    seen_s = set()
+    for s in suggestions:
+        if s not in seen_s:
+            unique_suggestions.append(s)
+            seen_s.add(s)
+
+    return unique_problems, unique_suggestions
+
+
+def main():
+    print("==============================================")
+    print("      Scalp & Hair Care Assistant (Console)   ")
+    print("==============================================\n")
+    print("This is a simple demo (no medical diagnosis).")
+    print("Answer a few questions to get a care plan.\n")
+
+    # --- Inputs ---
+    print("Choose scalp type:")
+    print("  1. Normal")
+    print("  2. Oily")
+    print("  3. Dry")
+    scalp_choice = input("Enter 1 / 2 / 3: ").strip()
+
+    scalp_map = {"1": "normal", "2": "oily", "3": "dry"}
+    scalp_type = scalp_map.get(scalp_choice, "normal")
+
+    print("\nDandruff level:")
+    print("  1. None")
+    print("  2. Mild")
+    print("  3. Severe")
+    dandruff_choice = input("Enter 1 / 2 / 3: ").strip()
+    dandruff_map = {"1": "none", "2": "mild", "3": "severe"}
+    dandruff_level = dandruff_map.get(dandruff_choice, "none")
+
+    print("\nHair type:")
+    print("  1. Straight")
+    print("  2. Wavy")
+    print("  3. Curly")
+    hair_choice = input("Enter 1 / 2 / 3: ").strip()
+    hair_map = {"1": "straight", "2": "wavy", "3": "curly"}
+    hair_type = hair_map.get(hair_choice, "straight")
+
+    print("\nPreferred head-bath frequency:")
+    print("  1. Low (1–2 times/week)")
+    print("  2. Balanced (2–3 times/week)")
+    print("  3. High (4+ times/week)")
+    pref_choice = input("Enter 1 / 2 / 3: ").strip()
+    pref_map = {"1": "low", "2": "medium", "3": "high"}
+    preference_code = pref_map.get(pref_choice, "medium")
+
+    print("\nAny issues? (type comma-separated from: frizz, hair fall, itching)")
+    issues_input = input("Example: frizz, hair fall\nEnter: ").strip()
+    if issues_input:
+        issues = [x.strip() for x in issues_input.split(",")]
+    else:
+        issues = []
+
+    # --- Logic ---
+    problems, suggestions = generate_suggestions(
+        scalp_type, dandruff_level, hair_type, issues
+    )
+    schedule = generate_headbath_schedule(
+        scalp_type, dandruff_level, preference_code
+    )
+
+    # --- Output ---
+    print("\n==============================================")
+    print("                 RESULT SUMMARY               ")
+    print("==============================================")
+    print(f"Scalp type      : {scalp_type.capitalize()}")
+    print(f"Dandruff level  : {dandruff_level.capitalize()}")
+    print(f"Hair type       : {hair_type.capitalize()}")
+    print(f"Wash preference : {preference_code.capitalize()}")
+    print("----------------------------------------------")
+
+    print("\n🧠 Possible Problems (not a diagnosis):")
+    if problems:
+        for p in problems:
+            print(f" - {p}")
+    else:
+        print(" - No specific problems identified from inputs.")
+
+    print("\n💡 Care Suggestions:")
+    if suggestions:
+        for s in suggestions:
+            print(f" - {s}")
+    else:
+        print(" - No suggestions generated.")
+
+    print("\n🗓️ Weekly Head-Bath Timetable:")
+    print("----------------------------------------------")
+    for row in schedule:
+        print(f"{row['day']:<10} : {row['action']}")
+
+    print("\n----------------------------------------------")
+    print("DISCLAIMER: This is a simple educational demo.")
+    print("It does NOT replace professional medical advice.")
+    print("For serious or persistent scalp/hair issues,")
+    print("please consult a qualified doctor.\n")
+    print("Generated on:", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    print("==============================================\n")
+
+
+if __name__ == "__main__":
+    main()
